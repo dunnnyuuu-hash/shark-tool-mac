@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Shark Tool</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="desktop">
+<div id="app">
+  <div id="leftPanel" class="left">
+    <div id="banner" class="banner">
+      <div class="brandCrop"><img id="brandImg" src="brand.png" alt=""></div>
+      <div class="bar-line"></div>
+      <div class="bannerTxt">余宇涵超话 ›</div>
+    </div>
+    <div class="acctRow">
+      <button class="btn primary bold" id="switchBtn">切换账号</button>
+      <select class="users" id="users"></select>
+      <button class="btn" id="manageBtn">管理账号</button>
+    </div>
+    <div id="guidance" class="guidance"></div>
+    <div id="loginRow" class="pair hidden">
+      <button class="btn" id="newUserBtn">＋ 添加账号</button>
+      <button class="btn" id="startLoginBtn">微博登录</button>
+    </div>
+    <div id="bindRow" class="pair hidden">
+      <button class="btn" id="homeBtn">返回微博首页</button>
+      <button class="btn primary" id="bindBtn">确认绑定</button>
+    </div>
+    <div id="nameRow" class="singleRow hidden">
+      <button class="btn" id="editNameBtn">设置微博昵称</button>
+    </div>
+    <div id="reviewRow" class="singleRow hidden">
+      <button class="btn ice" id="reviewBtn">有待核对的操作  ·  查看并处理</button>
+    </div>
+    <div id="tabsNav" class="nav tabs"></div>
+    <div id="tabBody" class="tabBody"></div>
+  </div>
+</div>
+<div id="toast" class="toast hidden">
+  <div class="dot" id="toastDot">●</div>
+  <div class="txt">
+    <div class="headline" id="toastHead"></div>
+    <div class="detail" id="toastDetail"></div>
+  </div>
+  <button class="dismiss" id="toastDismiss">×</button>
+</div>
+<div id="modalHost"></div>
+<script src="lib.js"></script>
+<script src="app-core.js"></script>
+<script src="app-ui.js"></script>
+</body>
+</html>

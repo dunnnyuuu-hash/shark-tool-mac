@@ -1,0 +1,76 @@
+name: build-mac
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build app (normal macOS 12+ / legacy macOS 10.14+)
+        run: |
+          set -euo pipefail
+          VER="0.78"
+          rm -rf dist dist-legacy build
+          APP="dist/Shark Tool.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/ui" build/AppIcon.iconset
+          cp -R ui/. "$APP/Contents/Resources/ui/"
+          cp mac/Info.plist "$APP/Contents/Info.plist"
+
+          # 图标（由 128px PNG 生成 iconset；缺失尺寸跳过）
+          cp ui/icon.png build/AppIcon.iconset/icon_128x128.png
+          cp ui/icon.png build/AppIcon.iconset/icon_256x256.png || true
+          if iconutil -c icns build/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns" 2>/dev/null; then
+            echo "icns ok"
+          else
+            rm -rf build/AppIcon.iconset && mkdir -p build/AppIcon.iconset
+            for s in 16 32 128 256 512; do
+              sips -z $s $s ui/icon.png --out build/AppIcon.iconset/icon_${s}x${s}.png >/dev/null
+            done
+            cp build/AppIcon.iconset/icon_32x32.png build/AppIcon.iconset/icon_16x16@2x.png
+            cp build/AppIcon.iconset/icon_256x256.png build/AppIcon.iconset/icon_128x128@2x.png
+            cp build/AppIcon.iconset/icon_512x512.png build/AppIcon.iconset/icon_256x256@2x.png
+            cp build/AppIcon.iconset/icon_512x512.png build/AppIcon.iconset/icon_512x512@2x.png
+            iconutil -c icns build/AppIcon.iconset -o "$APP/Contents/Resources/AppIcon.icns"
+          fi
+
+          # ---------- 正常版：macOS 12 及以上（Apple 芯片 + Intel） ----------
+          swiftc -O -target arm64-apple-macos12.0 mac/main.swift -o build/shark-arm64
+          swiftc -O -target x86_64-apple-macos12.0 mac/main.swift -o build/shark-x64
+          lipo -create build/shark-arm64 build/shark-x64 -output "$APP/Contents/MacOS/shark-tool"
+          chmod +x "$APP/Contents/MacOS/shark-tool"
+          /usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion 12.0" "$APP/Contents/Info.plist"
+          codesign --force --deep --sign - "$APP"
+          codesign -dv "$APP" 2>&1 || true
+          OUT="Shark-Tool-${VER}-mac-universal.zip"
+          (cd dist && ditto -c -k --keepParent "Shark Tool.app" "../$OUT")
+          ls -l "$OUT"
+          shasum -a 256 "$OUT"
+
+          # ---------- 低版本：macOS 10.14 / 10.15 旧系统（Intel 份 10.14，Apple 芯片份 11.0） ----------
+          mkdir -p dist-legacy
+          cp -R "$APP" "dist-legacy/Shark Tool.app"
+          LAPP="dist-legacy/Shark Tool.app"
+          swiftc -O -target arm64-apple-macos11.0 mac/main.swift -o build/shark-arm64-l
+          swiftc -O -target x86_64-apple-macos10.14 mac/main.swift -o build/shark-x64-l
+          lipo -create build/shark-arm64-l build/shark-x64-l -output "$LAPP/Contents/MacOS/shark-tool"
+          chmod +x "$LAPP/Contents/MacOS/shark-tool"
+          /usr/libexec/PlistBuddy -c "Set :LSMinimumSystemVersion 10.14" "$LAPP/Contents/Info.plist"
+          codesign --force --deep --sign - "$LAPP"
+          OUT2="Shark-Tool-${VER}-mac-legacy.zip"
+          (cd dist-legacy && ditto -c -k --keepParent "Shark Tool.app" "../$OUT2")
+          ls -l "$OUT2"
+          shasum -a 256 "$OUT2"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: Shark-Tool-0.78-mac
+          path: |
+            Shark-Tool-0.78-mac-universal.zip
+            Shark-Tool-0.78-mac-legacy.zip
